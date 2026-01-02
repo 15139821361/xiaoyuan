@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Only For You</title>
+  <style>
+    html, body { margin:0; height:100%; overflow:hidden; background: radial-gradient(circle at 30% 20%, #2a0b2a, #05010a 55%, #000); }
+    canvas { display:block; }
+
+    /* 爱心界面文字 */
+    .name {
+      position: fixed; inset: 0;
+      display: grid; place-items: center;
+      pointer-events: none;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui;
+      letter-spacing: 2px;
+      text-align:center;
+      transform: translateY(-8px);
+      mix-blend-mode: screen;
+      text-shadow:
+        0 0 10px rgba(255, 80, 180, .8),
+        0 0 25px rgba(255, 80, 180, .55),
+        0 0 60px rgba(255, 80, 180, .35);
+      animation: float 3.2s ease-in-out infinite;
+      opacity: 0;
+      transition: opacity .9s ease;
+      z-index: 2;
+    }
+    .name.show { opacity: 1; }
+    .name h1{
+      margin:0;
+      font-size: clamp(28px, 5vw, 64px);
+      color: rgba(255, 220, 245, 0.92);
+      filter: drop-shadow(0 0 18px rgba(255, 80, 180, .5));
+    }
+    .name p{
+      margin: 10px 0 0;
+      font-size: clamp(12px, 2vw, 18px);
+      color: rgba(255, 200, 230, 0.75);
+      opacity: .9;
+    }
+    @keyframes float{
+      0%,100%{ transform: translateY(-10px) scale(1); }
+      50%{ transform: translateY(6px) scale(1.02); }
+    }
+
+    /* 初始验证界面 */
+    .gate {
+      position: fixed; inset: 0;
+      display: grid; place-items: center;
+      z-index: 10;
+      background: radial-gradient(circle at 35% 25%, rgba(255,80,180,.13), rgba(0,0,0,.65) 55%, rgba(0,0,0,.9));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .gate.hide {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .card {
+      width: min(520px, calc(100vw - 36px));
+      border-radius: 22px;
+      padding: 22px 18px 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow:
+        0 20px 70px rgba(0,0,0,.55),
+        0 0 60px rgba(255,80,180,.12);
+      color: rgba(255,230,245,.92);
+      font-family: "Segoe UI","PingFang SC","Microsoft YaHei",system-ui;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:before{
+      content:"";
+      position:absolute; inset:-40%;
+      background: conic-gradient(from 180deg, rgba(255,80,180,.0), rgba(255,80,180,.18), rgba(0,255,240,.12), rgba(255,80,180,.0));
+      animation: spin 8s linear infinite;
+      filter: blur(18px);
+      opacity: .55;
+    }
+    @keyframes spin{ to{ transform: rotate(360deg); } }
+    .card > * { position: relative; z-index: 1; }
+
+    .badge{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,80,180,.12);
+      border: 1px solid rgba(255,80,180,.18);
+      color: rgba(255,220,245,.95);
+      font-size: 13px;
+      letter-spacing: .5px;
+      margin-bottom: 12px;
+    }
+    .title{
+      margin: 0 0 10px;
+      font-size: clamp(20px, 4vw, 28px);
+      letter-spacing: 1px;
+      text-shadow: 0 0 18px rgba(255,80,180,.22);
+    }
+    .q{
+      margin: 0 0 14px;
+      font-size: clamp(14px, 2.4vw, 16px);
+      color: rgba(255,210,235,.88);
+      line-height: 1.65;
+    }
+
+    .row{
+      display:flex; gap:10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    input{
+      flex: 1;
+      outline: none;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.22);
+      color: rgba(255,235,248,.95);
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 15px;
+      transition: border-color .2s ease, transform .2s ease;
+    }
+    input:focus{
+      border-color: rgba(255,80,180,.55);
+      box-shadow: 0 0 0 4px rgba(255,80,180,.12);
+    }
+    button{
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      cursor: pointer;
+      color: rgba(255,240,250,.95);
+      background: linear-gradient(135deg, rgba(255,80,180,.85), rgba(0,255,240,.35));
+      box-shadow: 0 10px 30px rgba(255,80,180,.18);
+      transition: transform .12s ease;
+      white-space: nowrap;
+    }
+    button:active{ transform: scale(.98); }
+
+    .hint{
+      margin-top: 12px;
+      min-height: 20px;
+      font-size: 13px;
+      color: rgba(255,210,235,.82);
+      opacity: .9;
+    }
+    .hint.err{
+      color: rgba(255,140,170,.95);
+      text-shadow: 0 0 14px rgba(255,80,180,.25);
+    }
+    .shake { animation: shake .35s ease; }
+    @keyframes shake{
+      0%,100%{ transform: translateX(0); }
+      20%{ transform: translateX(-10px); }
+      40%{ transform: translateX(10px); }
+      60%{ transform: translateX(-7px); }
+      80%{ transform: translateX(7px); }
+    }
+    .footer{
+      margin-top: 14px;
+      font-size: 12px;
+      color: rgba(255,210,235,.65);
+      line-height: 1.6;
+    }
+
+    /* 花瓣画布覆盖层 */
+    #petals {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 3;           /* 在爱心和文字之上 */
+      opacity: 0;
+      transition: opacity .7s ease;
+    }
+    #petals.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <canvas id="petals"></canvas>
+
+  <!-- 初始验证界面 -->
+  <div class="gate" id="gate">
+    <div class="card" id="card">
+      <div class="badge">💌</div>
+      <h2 class="title">回答一个小问题〃'▽'〃</h2>
+      <p class="q">请在下方输入：<b>“最可爱的人儿”</b> 的正确答案</p>
+
+      <div class="row">
+        <input id="ans" placeholder="请输入答案（两个字）" autocomplete="off" />
+        <button id="go">进入 ❤</button>
+      </div>
+
+      <div class="hint" id="hint">提示：她正在面对屏幕</div>
+      <div class="footer">（*^o^*✨）</div>
+    </div>
+  </div>
+
+  <!-- 爱心界面文字 -->
+  <div class="name" id="nameLayer">
+    <div>
+      <h1 id="who">小源 ❤ Chase</h1>
+      <p id="line">d(^^*)全世界最可爱最萌的小源专属…~^_−☆</p>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const NAME = "小源 ❤ Chase";                 // 中间名字
+  const LINE = "d(^^*)全世界最可爱最萌的小源专属…~^_−☆";  
+  let heartEnabled = false; // 默认：不显示爱心
+
+  // ====== 验证设置 ======
+  const CORRECT = "小妞"; // 正确答案
+  const WRONG_TIP = "最可爱的小妞再想想呀～^_^";
+
+  document.getElementById("who").textContent = NAME;
+  document.getElementById("line").textContent = LINE;
+
+  const gate = document.getElementById("gate");
+  const card = document.getElementById("card");
+  const ans = document.getElementById("ans");
+  const go = document.getElementById("go");
+  const hint = document.getElementById("hint");
+  const nameLayer = document.getElementById("nameLayer");
+
+  function normalize(s){
+    return (s || "").trim().replace(/\s+/g, "");
+  }
+
+  // ====== 花瓣系统（答对后开启） ======
+  const petalCanvas = document.getElementById("petals");
+  const pctx = petalCanvas.getContext("2d");
+  let pW=0,pH=0,pDPR=1;
+  const petals = [];
+  let petalsOn = false;
+
+  function resizePetals(){
+    pDPR = Math.max(1, Math.min(2, devicePixelRatio || 1));
+    pW = petalCanvas.width = Math.floor(innerWidth * pDPR);
+    pH = petalCanvas.height = Math.floor(innerHeight * pDPR);
+    petalCanvas.style.width = innerWidth + "px";
+    petalCanvas.style.height = innerHeight + "px";
+  }
+  addEventListener("resize", resizePetals, {passive:true});
+  resizePetals();
+
+  const prand = (a,b)=>a+Math.random()*(b-a);
+
+  function spawnPetal(){
+    // 从顶部随机出现，略带左右飘
+    const x = prand(0, pW);
+    const y = prand(-0.2*pH, -10*pDPR);
+    const size = prand(10, 24) * pDPR;
+    const drift = prand(-0.35, 0.35) * pDPR;
+    const speed = prand(0.7, 1.9) * pDPR;
+    const rot = prand(0, Math.PI*2);
+    const rotSpd = prand(-0.03, 0.03);
+    const wob = prand(0.6, 1.6);
+    const hue = prand(338, 360); // 玫瑰粉红
+    petals.push({x,y,size,drift,speed,rot,rotSpd,wob,hue,seed:Math.random()});
+  }
+
+  function drawPetal(p){
+    // 玫瑰花瓣（小椭圆+尖尖底），带柔光
+    pctx.save();
+    pctx.translate(p.x, p.y);
+    pctx.rotate(p.rot);
+
+    const w = p.size * 0.9;
+    const h = p.size * 1.2;
+
+    // 柔光
+    pctx.shadowBlur = 14 * pDPR;
+    pctx.shadowColor = `hsla(${p.hue}, 95%, 65%, 0.25)`;
+
+    // 渐变填充
+    const grad = pctx.createRadialGradient(-w*0.15, -h*0.2, w*0.1, 0, 0, Math.max(w,h));
+    grad.addColorStop(0, `hsla(${p.hue}, 95%, 75%, 0.95)`);
+    grad.addColorStop(0.65, `hsla(${p.hue}, 95%, 60%, 0.85)`);
+    grad.addColorStop(1, `hsla(${p.hue-10}, 95%, 45%, 0.70)`);
+    pctx.fillStyle = grad;
+
+    // 花瓣路径
+    pctx.beginPath();
+    pctx.moveTo(0, -h*0.55);
+    pctx.bezierCurveTo(w*0.55, -h*0.35, w*0.65, h*0.10, 0, h*0.60);
+    pctx.bezierCurveTo(-w*0.65, h*0.10, -w*0.55, -h*0.35, 0, -h*0.55);
+    pctx.closePath();
+    pctx.fill();
+
+    // 亮边
+    pctx.globalAlpha = 0.35;
+    pctx.lineWidth = 1.2 * pDPR;
+    pctx.strokeStyle = `rgba(255,255,255,0.45)`;
+    pctx.stroke();
+
+    pctx.restore();
+  }
+
+  let petalStart = performance.now();
+  function petalsLoop(now){
+    if(!petalsOn) return;
+
+    const t = (now - petalStart) * 0.001;
+    pctx.clearRect(0,0,pW,pH);
+    pctx.globalCompositeOperation = "screen";
+
+    // 维持一定数量
+    const target = 70;
+    while(petals.length < target) spawnPetal();
+
+    for(let i=petals.length-1;i>=0;i--){
+      const p = petals[i];
+      // 下落 + 摇摆 + 漂移
+      p.y += p.speed * (1 + 0.15*Math.sin(t*p.wob + p.seed*10));
+      p.x += p.drift + Math.sin(t*1.2 + p.seed*8) * 0.35 * pDPR;
+      p.rot += p.rotSpd;
+
+      drawPetal(p);
+
+      // 超出底部就回收
+      if(p.y > pH + 40*pDPR || p.x < -80*pDPR || p.x > pW + 80*pDPR){
+        petals.splice(i,1);
+      }
+    }
+    requestAnimationFrame(petalsLoop);
+  }
+
+  function startPetals(){
+    if(petalsOn) return;
+    petalsOn = true;
+    petalCanvas.classList.add("show");
+    petalStart = performance.now();
+    petals.length = 0;
+    // 先爆一点点，让“门开了”更有仪式感
+    for(let i=0;i<45;i++) spawnPetal();
+    requestAnimationFrame(petalsLoop);
+  }
+
+  function pass(){
+    heartEnabled = true;   // 开启
+    hint.textContent = "门开了 ✨";
+    // 立刻开启花瓣
+    startPetals();
+
+    gate.classList.add("hide");
+    nameLayer.classList.add("show");
+  }
+
+  function fail(){
+    hint.classList.add("err");
+    hint.textContent = WRONG_TIP;
+    card.classList.remove("shake");
+    void card.offsetWidth;
+    card.classList.add("shake");
+    ans.focus();
+    ans.select();
+  }
+
+  function check(){
+    const v = normalize(ans.value);
+    if(v === normalize(CORRECT)) pass();
+    else fail();
+  }
+
+  go.addEventListener("click", check);
+  ans.addEventListener("keydown", (e) => {
+    if(e.key === "Enter") check();
+  });
+  setTimeout(()=>ans.focus(), 200);
+
+  // ====== 爱心粒子 3D 动画（版本1） ======
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR;
+
+  function resize(){
+    DPR = Math.max(1, Math.min(2, devicePixelRatio || 1));
+    W = canvas.width = Math.floor(innerWidth * DPR);
+    H = canvas.height = Math.floor(innerHeight * DPR);
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
+  }
+  addEventListener('resize', resize, {passive:true});
+  resize();
+
+  const rand = (a,b)=>a+Math.random()*(b-a);
+  const lerp = (a,b,t)=>a+(b-a)*t;
+
+  function rotY(p, a){
+    const s = Math.sin(a), c = Math.cos(a);
+    return {x: p.x*c + p.z*s, y: p.y, z: -p.x*s + p.z*c};
+  }
+  function rotX(p, a){
+    const s = Math.sin(a), c = Math.cos(a);
+    return {x: p.x, y: p.y*c - p.z*s, z: p.y*s + p.z*c};
+  }
+  function project(p){
+    const fov = 520;
+    const z = p.z + 2.6;
+    const s = fov / (fov + z*220);
+    const HEART_SCALE = 520; // ⭐ 新增一个可调参数
+    return { x: W/2 + p.x * HEART_SCALE * s, y: H/2 - p.y * HEART_SCALE * s, s };
+  }
+
+  function heart2D(t){
+    const x = 16*Math.pow(Math.sin(t),3);
+    const y = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+    return {x: x/18, y: y/18};
+  }
+
+  const P = [];
+  const COUNT = 3200;
+  for(let i=0;i<COUNT;i++){
+    const t = rand(0, Math.PI*2);
+    const h = heart2D(t);
+    const spread = Math.pow(Math.random(), 0.35) * 0.035;
+    const ang = rand(0, Math.PI*2);
+    const dx = Math.cos(ang)*spread;
+    const dy = Math.sin(ang)*spread;
+
+    const edge = Math.min(1, Math.abs(h.x) + Math.abs(h.y));
+    const z = (rand(-1,1) * lerp(0.10, 0.38, edge)) * 1.2;
+
+    P.push({
+      x: h.x + dx,
+      y: h.y + dy,
+      z: z,
+      seed: Math.random(),
+      hue: rand(320, 360),
+    });
+  }
+
+  const stars = Array.from({length: 180}, () => ({
+    x: Math.random(), y: Math.random(),
+    r: rand(0.4, 1.4),
+    a: rand(0.05, 0.25),
+    tw: rand(0.6, 1.6)
+  }));
+
+  let t0 = performance.now();
+  function draw(now){
+    if (!heartEnabled) {
+  requestAnimationFrame(draw);
+  return;
+}
+    const tt = (now - t0) * 0.001;
+    ctx.clearRect(0,0,W,H);
+
+    const g = ctx.createRadialGradient(W*0.5, H*0.45, 10, W*0.5, H*0.45, Math.max(W,H)*0.7);
+    g.addColorStop(0, "rgba(255,70,170,0.10)");
+    g.addColorStop(0.45, "rgba(120,20,120,0.08)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for(const s of stars){
+      const tw = 0.5 + 0.5*Math.sin(tt*s.tw + s.x*10);
+      ctx.globalAlpha = s.a * tw;
+      ctx.beginPath();
+      ctx.arc(s.x*W, s.y*H, s.r*DPR, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fill();
+    }
+    ctx.restore();
+
+    const rotA = tt*0.55;
+    const rotB = Math.sin(tt*0.8)*0.22;
+    const pulse = 1 + 0.06*Math.sin(tt*2.1);
+
+    const list = [];
+    for(const p of P){
+      let q = {x:p.x*pulse, y:p.y*pulse, z:p.z};
+      q = rotY(q, rotA);
+      q = rotX(q, rotB);
+      q.y += 0.02*Math.sin(tt*1.6 + p.seed*10);
+      const pr = project(q);
+      list.push({pr, z:q.z, hue:p.hue, seed:p.seed});
+    }
+    list.sort((a,b)=>a.z-b.z);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for(const o of list){
+      const {x,y,s} = o.pr;
+      const r = (1.2 + 2.2*s) * DPR;
+      const glow = 0.10 + 0.55*s;
+      const a = 0.08 + 0.22*s;
+
+      const hue = o.hue + 10*Math.sin(tt*0.8 + o.seed*6);
+      ctx.fillStyle = `hsla(${hue}, 95%, ${55 + 12*s}%, ${a})`;
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.globalAlpha = glow;
+      ctx.beginPath();
+      ctx.arc(x,y,r*3.2,0,Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
